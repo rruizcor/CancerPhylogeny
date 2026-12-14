@@ -945,6 +945,44 @@ The preprint manuscript step writes:
 
 The refreshed manuscript includes the locked 97-feature atlas, the artificial WES/WTS projection example, the uncertainty-aware CUP interpretation, and the current zero-sample PyClone-VI/PhyloWGS readiness status. It contains eight Markdown tables and references existing Level 1, Level 2, Level 3, atlas, clinical projection, and CUP figures. The conceptual framework figure and formal references remain pending manuscript tasks.
 
+## Research-only WES segment GI adapter
+
+`scripts/wes_genomic_index.py` reads an already generated single-sample WES CNV
+segment table and imports the canonical GI function from the sibling
+`cbio-refkb` checkout. It is a standalone adapter: it does not call CNVs,
+modify the locked atlas, or add GI to clinical projection. No WES/WTS CNV
+pipeline was identified in this project. Install a reviewed, pinned revision of
+the shared package into the Python environment, for example
+`python -m pip install -e ../cbio-refkb`.
+
+The TSV requires `sample`, `chrom`, `start`, `end`, and `segment_mean` for
+log2 mode or `total_cn` for absolute mode. All rows must have the requested
+sample; absolute values must be integer total copy counts. Provide the source
+coordinate convention and the exact sample and mask genome builds explicitly.
+The required BED is zero-based half-open and must contain verified gaps,
+centromeres and acrocentric p-arms for that same build; the adapter can check
+the declared builds match but cannot verify a BED's assembly itself. Probe
+filtering is explicitly selected: `--min-probes N` requires a `num_probes`
+column with an assay-appropriate meaning, while `--no-probe-filter` records
+that no such filter was applied. ONT bin counts and WES coverage targets should
+not be treated as SNP6 probes.
+
+```bash
+python scripts/wes_genomic_index.py --segments sample_segments.tsv \
+  --sample SAMPLE --genome-build GRCh38 --mask-build GRCh38 \
+  --coordinates 1-based-inclusive --mask-bed GRCh38_mask.bed \
+  --no-probe-filter --out sample.gi.json
+```
+
+Optional `--mode log2_purity_adjusted --purity P` or `--mode absolute_cn
+--ploidy P`, thresholds, size filter and merging options are shown in `--help`.
+Output records all settings and hashes of both inputs and the shared core.
+Fraction genome altered and base counts are null because a targeted exome does
+not establish a whole-genome callable denominator. Failed commands leave any
+previous output untouched; check exit status and input hashes. This is
+**research-only**: 10/35 array-CGH cutoffs have not been validated for WES or
+for clinical prognosis and are not reported as diagnoses.
+
 ## Current limitations
 
 - Levels 1 and 2 are molecular similarity and trait-mapping analyses, not literal evolutionary histories of cancer types.
